@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>BruteX Attack By Collins White</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fira+Mono:wght@400;700&display=swap');
+    body, html {
+      height: 100%;
+      margin: 0;
+      font-family: 'Fira Mono', 'Courier New', Courier, monospace;
+      background: #111;
+      color: #36ff00;
+      overflow: hidden;
+      position: relative;
+    }
+    .matrix-bg {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.7;
+    }
+    .collins-bg {
+      position: fixed;
+      width: 100vw;
+      height: 100vh;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      z-index: 1;
+      mix-blend-mode: lighten;
+      opacity: 0.7;
+    }
+    .container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 540px;
+      margin: 60px auto;
+      background: rgba(30,30,30,0.92);
+      border: 2px solid #36ff00;
+      border-radius: 8px;
+      padding: 32px 24px 24px 24px;
+      box-shadow: 0 0 30px #36ff0055;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 24px;
+      font-size: 2em;
+      letter-spacing: 3px;
+      text-shadow: 0 0 10px #36ff00bb;
+    }
+    label {
+      font-size: 1.1em;
+      margin-top: 10px;
+    }
+    input[type="text"], select {
+      width: 100%;
+      padding: 9px;
+      background: #222;
+      border: 1px solid #36ff00;
+      color: #36ff00;
+      font-size: 1em;
+      border-radius: 4px;
+      margin-bottom: 16px;
+      outline: none;
+      transition: border 0.2s;
+    }
+    input[type="text"]:focus, select:focus {
+      border-color: #fff;
+    }
+    button {
+      background: #36ff00;
+      color: #111;
+      border: none;
+      padding: 10px 24px;
+      font-size: 1em;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      margin-bottom: 16px;
+      transition: background 0.2s, color 0.2s;
+    }
+    button:active {
+      background: #fff;
+      color: #36ff00;
+    }
+    .target-site {
+      text-align: center;
+      font-size: 1.2em;
+      margin-bottom: 16px;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+    .terminal {
+      background: #181818;
+      color: #36ff00;
+      font-family: 'Fira Mono', 'Courier New', Courier, monospace;
+      font-size: 1em;
+      padding: 18px;
+      border-radius: 6px;
+      border: 1px solid #36ff00;
+      min-height: 120px;
+      max-height: 320px;
+      overflow-y: auto;
+      margin-bottom: 0;
+      box-shadow: 0 0 20px #36ff0022;
+      position: relative;
+    }
+    .form-group {
+      margin-bottom: 12px;
+    }
+    .download-wallets {
+      display: none;
+      margin-top: 16px;
+      text-align: center;
+    }
+    .download-wallets button {
+      background: #111;
+      color: #36ff00;
+      border: 1px solid #36ff00;
+      border-radius: 4px;
+      font-size: 1em;
+      padding: 8px 20px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s, color 0.2s;
+    }
+    .download-wallets button:hover {
+      background: #36ff00;
+      color: #111;
+    }
+  </style>
+</head>
+<body>
+  <canvas class="matrix-bg"></canvas>
+  <canvas class="collins-bg"></canvas>
+  <div class="container">
+    <h1>BruteX Attack By Collins White</h1>
+    <form id="attack-form">
+      <div class="form-group">
+        <label for="attack-type">Attack Type:</label>
+        <select id="attack-type" required>
+          <option value="brute-force">Brute Force</option>
+          <option value="ransomware">Ransomware Attack</option>
+          <option value="full-attack">Full Website Attack</option>
+          <option value="ddos">DDoS Attack</option>
+          <option value="sql-injection">SQL Injection</option>
+          <option value="phishing">Phishing Attempt</option>
+          <option value="rootkit">Rootkit Deployment</option>
+          <option value="malware">Malware Injection</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="target-kind">Target Kind:</label>
+        <select id="target-kind" required>
+          <option value="website">Website</option>
+          <option value="phone">Phone</option>
+          <option value="tablet">Tablet</option>
+          <option value="computer">Computer Hardware</option>
+          <option value="server">Server</option>
+          <option value="iot">IoT Device</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="site-input">Target Name (website, device, etc.):</label>
+        <input type="text" id="site-input" placeholder="e.g., example.com, iPhone13" autocomplete="off" required>
+      </div>
+      <button type="submit" id="start-attack">Start Attack</button>
+    </form>
+    <div class="target-site" id="target-site"></div>
+    <div class="terminal" id="terminal">
+      <span style="color:#888;">[Waiting for attack configuration...]</span>
+    </div>
+    <div class="download-wallets" id="download-wallets">
+      <button id="download-btn">Download Mother Wallets</button>
+    </div>
+  </div>
+  <script>
+    // MATRIX EFFECT (Dense rain, faster, drifting)
+    const canvas = document.querySelector('.matrix-bg');
+    const ctx = canvas.getContext('2d');
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+    let fontSize = 14;
+    let numDrops = Math.floor(width / fontSize) * 6; // More drops!
+    let drops = [];
+    function initDrops() {
+      drops = [];
+      for (let i = 0; i < numDrops; i++) {
+        drops.push({
+          x: Math.random() * width,
+          y: Math.random() * -height,
+          speed: Math.random() * 7 + 7, // Faster rain
+          drift: (Math.random() - 0.5) * 1.5 // More horizontal movement
+        });
+      }
+    }
+    function drawMatrix() {
+      ctx.fillStyle = "rgba(17,17,17,0.5)";
+      ctx.fillRect(0, 0, width, height);
+      ctx.font = fontSize + "px Fira Mono, Courier, monospace";
+      for (let i = 0; i < drops.length; i++) {
+        let drop = drops[i];
+        let text = Math.random() > 0.5 ? "1" : "0";
+        ctx.fillStyle = "#36ff00";
+        ctx.fillText(text, drop.x, drop.y);
+        drop.x += drop.drift;
+        drop.y += drop.speed;
+        // Reset drop if it falls below the screen or moves out of horizontal bounds
+        if (drop.y > height || drop.x < 0 || drop.x > width) {
+          drop.x = Math.random() * width;
+          drop.y = Math.random() * -height;
+          drop.speed = Math.random() * 7 + 7;
+          drop.drift = (Math.random() - 0.5) * 1.5;
+        }
+      }
+    }
+    initDrops();
+    setInterval(drawMatrix, 35);
+
+    window.addEventListener('resize', () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+      fontSize = 14;
+      numDrops = Math.floor(width / fontSize) * 6;
+      initDrops();
+    });
+
+    // COLLINSWHITE RUNNER
+    const collinsCanvas = document.querySelector('.collins-bg');
+    const collinsCtx = collinsCanvas.getContext('2d');
+    function resizeCollinsCanvas() {
+      collinsCanvas.width = window.innerWidth;
+      collinsCanvas.height = window.innerHeight;
+    }
+    resizeCollinsCanvas();
+    window.addEventListener('resize', resizeCollinsCanvas);
+
+    const collinsText = "COLLINSWHITE";
+    const collinsFontSize = 22;
+
+    function getRows() {
+      return Math.floor(collinsCanvas.height / collinsFontSize);
+    }
+
+    let collinsPositions = [];
+    let collinsSpeeds = [];
+    function initCollins() {
+      collinsPositions = [];
+      collinsSpeeds = [];
+      let rows = getRows();
+      for (let r = 0; r < rows; r++) {
+        collinsPositions.push(r % 2 === 0 ? 0 : collinsCanvas.width);
+        collinsSpeeds.push(r % 2 === 0 ? 2.8 : -2.8);
+      }
+    }
+
+    function drawCollins() {
+      collinsCtx.clearRect(0, 0, collinsCanvas.width, collinsCanvas.height);
+      collinsCtx.font = collinsFontSize + "px Fira Mono, Courier, monospace";
+      collinsCtx.fillStyle = "#36ff00";
+      let rows = getRows();
+      for (let r = 0; r < rows; r++) {
+        let y = (r + 1) * collinsFontSize;
+        let x = collinsPositions[r];
+        let repeatCount = Math.ceil(collinsCanvas.width / (collinsText.length * collinsFontSize / 2)) + 4;
+        let fullText = collinsText.repeat(repeatCount);
+        collinsCtx.save();
+        collinsCtx.globalAlpha = 0.32;
+        collinsCtx.fillText(fullText, x, y);
+        collinsCtx.restore();
+        collinsPositions[r] += collinsSpeeds[r];
+        let fullTextWidth = fullText.length * collinsFontSize / 2;
+        if (collinsSpeeds[r] > 0 && x > 0) {
+          if (x > collinsCanvas.width) {
+            collinsPositions[r] = -fullTextWidth + collinsSpeeds[r];
+          }
+        } else if (collinsSpeeds[r] < 0 && x < collinsCanvas.width) {
+          if (x < -fullTextWidth) {
+            collinsPositions[r] = collinsCanvas.width;
+          }
+        }
+      }
+    }
+
+    initCollins();
+    setInterval(drawCollins, 25);
+    window.addEventListener('resize', () => {
+      resizeCollinsCanvas();
+      initCollins();
+    });
+
+    // ATTACK LOGIC (Custom for your request)
+    const attackForm = document.getElementById('attack-form');
+    const siteInput = document.getElementById('site-input');
+    const targetSite = document.getElementById('target-site');
+    const terminal = document.getElementById('terminal');
+    const attackTypeSelect = document.getElementById('attack-type');
+    const targetKindSelect = document.getElementById('target-kind');
+    const downloadWalletsDiv = document.getElementById('download-wallets');
+    const downloadBtn = document.getElementById('download-btn');
+
+    let attackInterval = null;
+
+    // Wallets list (reverse order for display)
+    const motherWallets = [
+      "3BT4BY1NKNzzH8t5E7wNB7Y39AcgkD1CRk",
+      "342aJ4zXBjSnZw86Rnud45pjh4JFSi5Zy4",
+      "bc1qsnpgg2y7l42cfw8mckwc00ppvwkgdd7e7vyd3e",
+      "1GXgfwbgAcUg5wAsh28Pt9yBvPJ9UxEPxX",
+      "bc1qm34lsc65zpw79lxes69zkqmk6ee3ewf0j77s3h"
+    ];
+
+    function runBruteForceAttack(target, kind) {
+      terminal.innerHTML = '';
+      downloadWalletsDiv.style.display = 'none';
+      let steps = [
+        { text: `Starting brute force attack on <span style="color:#fff;">${target}</span> (${kind})...`, delay: 700 },
+        { text: `Trying password "<span style="color:#fff;">123456</span>"... <span style="color:#ff3333;">FAILED</span>`, delay: 400 },
+        { text: `Trying password "<span style="color:#fff;">password</span>"... <span style="color:#ff3333;">FAILED</span>`, delay: 400 },
+        { text: `Trying password "<span style="color:#fff;">letmein</span>"... <span style="color:#ff3333;">FAILED</span>`, delay: 400 },
+        { text: `Trying password "<span style="color:#fff;">qwerty</span>"... <span style="color:#ff3333;">FAILED</span>`, delay: 400 },
+        { text: `Trying password "<span style="color:#fff;">admin</span>"... <span style="color:#ff3333;">FAILED</span>`, delay: 400 },
+        { text: `Trying password "<span style="color:#fff;">monkey</span>"... <span style="color:#ff3333;">FAILED</span>`, delay: 400 },
+        { text: `<span style="color:#36ff00;">Scanning for vulnerabilities...</span>`, delay: 800 },
+        { text: `<span style="color:#36ff00;">Scanning for wallets...</span>`, delay: 900 },
+        { text: `<span style="color:#36ff00;">Scanning for mother wallets...</span>`, delay: 900 },
+        { text: `<span style="color:#ff3333;">Mother wallets found:</span>`, delay: 500 },
+      ];
+      // Then list the wallets, but in the required order (first wallet is 5th in array, last wallet is 1st)
+      motherWallets.forEach((wallet, i) => {
+        steps.push({
+          text: `${5 - i}. <span style="color:#fff;">${wallet}</span>`,
+          delay: 400
+        });
+      });
+      let idx = 0;
+      function nextStep() {
+        if (idx < steps.length) {
+          terminal.innerHTML += `[${new Date().toLocaleTimeString()}] ${steps[idx].text}<br>`;
+          terminal.scrollTop = terminal.scrollHeight;
+          idx++;
+          setTimeout(nextStep, steps[idx-1].delay);
+        } else {
+          // Show download button for wallet list
+          downloadWalletsDiv.style.display = 'block';
+        }
+      }
+      nextStep();
+    }
+
+    attackForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const attackType = attackTypeSelect.value;
+      const targetKind = targetKindSelect.value;
+      const siteName = siteInput.value.trim();
+      if (!siteName) return;
+      targetSite.textContent = `Target: ${siteName} (${targetKind})`;
+      if (attackInterval) clearInterval(attackInterval);
+      if (attackType === 'brute-force') {
+        runBruteForceAttack(siteName, targetKind);
+      } else {
+        terminal.innerHTML = `<span style="color:#ff3333;">Please select Brute Force for this demo.</span>`;
+        downloadWalletsDiv.style.display = 'none';
+      }
+    });
+
+    // Download wallet list logic
+    downloadBtn.addEventListener('click', function() {
+      let walletList = motherWallets.map((w, i) => `${5-i}. ${w}`).join('\n');
+      let blob = new Blob([walletList], { type: 'text/plain' });
+      let url = URL.createObjectURL(blob);
+      let a = document.createElement('a');
+      a.href = url;
+      a.download = 'mother_wallets.txt';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 100);
+    });
+  </script>
+</body>
+</html>
