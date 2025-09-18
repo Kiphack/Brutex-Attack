@@ -325,12 +325,7 @@
       downloadWalletsDiv.style.display = 'none';
 
       // 1. Bruteforce attempts (about 15 sec interval, 30 attempts = ~7.5 min)
-      const bruteforcePasswords = [
-        "123456", "password", "letmein", "qwerty", "admin", "monkey", "welcome", "sunshine",
-        "abc123", "trustno1", "football", "iloveyou", "batman", "superman", "dragon", "passw0rd",
-        "shadow", "master", "killer", "mypass", "hunter", "princess", "freedom", "whatever",
-        "hello", "7777777", "password1", "zaq12wsx", "password!", "qwe123"
-      ];
+      const bruteforceAttemptsCount = 30;
       let idx = 0;
 
       function logBruteforceAttempt(i) {
@@ -338,14 +333,13 @@
           terminal.innerHTML += `[${new Date().toLocaleTimeString()}] Starting brute force attack on <span style="color:#fff;">${target}</span> (${kind})...<br>`;
           terminal.scrollTop = terminal.scrollHeight;
         } else {
-          let pwd = bruteforcePasswords[i-1];
-          terminal.innerHTML += `[${new Date().toLocaleTimeString()}] Trying password "<span style="color:#fff;">${pwd}</span>"... <span style="color:#ff3333;">FAILED</span><br>`;
+          terminal.innerHTML += `[${new Date().toLocaleTimeString()}] Trying password "<span style="color:#fff;">****</span>"... <span style="color:#ff3333;">FAILED</span><br>`;
           terminal.scrollTop = terminal.scrollHeight;
         }
       }
 
       function bruteforceLoop() {
-        if (idx <= bruteforcePasswords.length) {
+        if (idx <= bruteforceAttemptsCount) {
           logBruteforceAttempt(idx);
           idx++;
           setTimeout(bruteforceLoop, 15000); // 15 seconds per attempt
